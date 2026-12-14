@@ -157,7 +157,7 @@ const C={
 };
 const KEYS=Object.keys(C);
 const ITEMS={"cherru": ["바이올린"], "haejwer0724": [], "xxxx922": ["VRChat 토크맵"], "ddiddu4": [], "honoe1330": ["오디오 인터페이스 (토핑 E2x2)", "3Dio 마이크"], "sunza1122": ["파도 소리 나는 ASMR 소품", "테무 물건", "말랑이", "그 외 귀여운 소품"], "nsjanjsi12": ["VRChat 3.0 트래커 ×5"], "qkdgkr2222": []};
-const itemsOf=r=>{if(Array.isArray(ITEMS[r.id]))return ITEMS[r.id];const t=String(r.m||'');if(!t||/안 적었|정보 없음/.test(t))return [];return t.split(/\s*(?:,|，|\/|·|\+|그리고|및)\s*/).map(x=>x.trim()).filter(Boolean).slice(0,6)};
+const itemsOf=r=>{if(Array.isArray(ITEMS[r.id]))return ITEMS[r.id];if(Array.isArray(r.items))return r.items;const t=String(r.m||'');if(!t||/안 적었|정보 없음/.test(t))return [];return t.split(/\s*(?:,|，|\/|·|\+|그리고|및)\s*/).map(x=>x.trim()).filter(Boolean).slice(0,6)};
 const TIERS={haepalin:'언랭',guqlswls123:'8티어',ayo1gg:'6티어',jinhejinhe:'언랭',kappuchan:'언랭',yurina:'언랭',cjstkdbsl3:'6티어',zuijjang:'언랭',azi1253:'7티어',mobaxia:'언랭',sookbong777:'언랭',top6373:'7티어',sudal0923:'언랭',happyness192:'5티어',oiguu5252:'언랭',rakuni:'언랭',seizes:'언랭',lilgochun:'언랭',dotcha:'언랭',niniru:'6티어',aarong37:'언랭',habbang2:'언랭',fnfndi7:'언랭',deliouswe:'언랭',cms1615:'언랭',nsjanjsi12:'언랭',biin0728:'언랭',amanemay:'언랭',mikkeu929:'8티어'};
 const BASE={};KEYS.forEach(k=>BASE[k]=C[k].rows.map(r=>({n:r[0],id:r[1],l:r[2],t:'2026-12-14 '+r[3],b:!!r[4],m:r[5],pc:r[6]||0,img:'',tier:k==='pubg'?(TIERS[r[1]]||''):''})));
 const DATA={},AT={};KEYS.forEach(k=>DATA[k]=BASE[k]);
@@ -264,6 +264,12 @@ var MO=(()=>{if(RM)return null;
 const API=(k,p)=>`https://api-channel.sooplive.co.kr/v1.1/channel/gosegu2/post/${C[k].post}/comment?page=${p}&perPage=100`;
 const strip=x=>String(x||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&[a-z#0-9]+;/gi,' ').replace(/\s+/g,' ').trim();
 const cut=(t,n)=>t.length>n?t.slice(0,n)+'…':t;
+function parseItems(raw){const L=lines(raw).split('\n').map(t=>t.replace(/^[^0-9A-Za-z가-힣]+/,'').trim()).filter(Boolean);
+  let i=L.findIndex(t=>/어떤\s*건지|공개\s*가능|중고\s*물품/.test(t));if(i<0)i=L.findIndex(t=>/^3\s*[.)]/.test(t));if(i<0)return [];
+  let v=L[i].replace(/^3\s*[.)]\s*/,'');const ci=v.search(/[:：]/);if(ci>=0&&/건지|물품|물건|공개/.test(v.slice(0,ci)))v=v.slice(ci+1).trim();
+  if(!v||/어떤\s*건지\s*$/.test(v))v=L[i+1]||'';
+  v=v.split(/[.!?…~]+(?:\s|$)/)[0].replace(/\s*(있습니다|있어요|있음|입니다|이에요|예요|팝니다|판매합니다|내놓습니다|가져왔습니다)\s*$/,'').trim();
+  return v.split(/\s*(?:\/|,|，|·|\+|그리고|및)\s*/).map(x=>x.trim()).filter(x=>x.length>1).map(x=>x.length>28?x.slice(0,27)+'…':x).slice(0,6)}
 function itemOf(id,text){const m=text.match(/(?:어떤\s*건지|중고\s*물품[^:：]*)[:：]\s*(.+)/);return cut(m?m[1]:(text||'품목 정보 없음'),50)}
 const lines=x=>String(x||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div)>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&[a-z#0-9]+;/gi,' ');
 const TIER_FIX={};/* 예외가 생기면 여기에 아이디:'n티어' 또는 '언랭'을 적으면 그 값이 우선해요 */
@@ -281,7 +287,7 @@ function toRows(k,list){const seen=new Set(),out=[];
   list.forEach(c=>{if(!c||typeof c!=='object'||c.userId==null||c.userId==='gosegu2')return;
     const key=c.pCommentNo||(c.userId+c.regDate);if(seen.has(key))return;seen.add(key);
     const text=strip(c.comment);out.push({n:String(c.userNick||c.userId),id:String(c.userId),l:+(c.likeCnt||0),t:String(c.regDate||'').slice(0,16),
-      b:!!(c.isBestTop||c.isBest),pc:+c.pCommentNo||0,img:String(c.profileImage||''),tier:k==='pubg'?tierOf(c.comment,String(c.userId)):'',m:k==='market'?itemOf(String(c.userId),text):cut(introOf(c.comment,text),60)})});
+      b:!!(c.isBestTop||c.isBest),pc:+c.pCommentNo||0,img:String(c.profileImage||''),tier:k==='pubg'?tierOf(c.comment,String(c.userId)):'',items:k==='market'?parseItems(c.comment):null,m:k==='market'?itemOf(String(c.userId),text):cut(introOf(c.comment,text),60)})});
   return out}
 async function fetchAll(k){let all=[],seen=new Set();
   for(let p=1;p<=15;p++){const r=await fetch(API(k,p),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const d=Array.isArray(j.data)?j.data:[];
