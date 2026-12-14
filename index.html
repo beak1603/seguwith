@@ -113,9 +113,11 @@ body.pubg .tabs{box-shadow:0 6px 20px rgba(0,0,0,.16)}
 .item span{overflow-wrap:anywhere}
 .item.empty{background:var(--soft);color:var(--mute);font-weight:500}
 .item.empty svg{color:var(--mute)}
-#infoBox .info,#infoBox .st>*{transition:opacity .22s ease,filter .22s ease}
-#infoBox.swap .info{opacity:.75;filter:blur(4px)}
-#infoBox.swap .st>*{opacity:0;filter:blur(8px)}
+#infoBox{position:relative}
+#infoBox .info,#infoBox .st>*{transition:opacity .34s ease,filter .34s ease}
+#infoBox.xin .info,#infoBox.xin .st>*{opacity:0;filter:blur(6px);transition:none}
+#infoBox .ghost{position:absolute;left:0;right:0;top:0;pointer-events:none;z-index:1;transition:opacity .34s ease,filter .34s ease}
+#infoBox .ghost.out{opacity:0;filter:blur(6px)}
 .cut{display:flex;align-items:center;gap:12px;margin:10px 4px;color:#E5484D;font-size:13px;font-weight:700}
 .cut::before,.cut::after{content:"";flex:1;height:0;border-top:2px dashed #E5484D;opacity:.7}
 .it.out{opacity:.55}
@@ -185,10 +187,14 @@ function loop(now){const dt=Math.min((now-lastT)/1000,1/24);lastT=now;const n=Ma
   const w=top.offsetWidth;ind.style.transform=`translateX(${L.v}px)`;ind.style.width=Math.max(0,R.v-L.v)+'px';
   top.style.clipPath=`inset(0 ${w-R.v}px 0 ${L.v}px round 999px)`;
   const sw=stop.offsetWidth;sind.style.transform=`translateX(${SL.v}px)`;sind.style.width=Math.max(0,SR.v-SL.v)+'px';stop.style.clipPath=`inset(0 ${sw-SR.v}px 0 ${SL.v}px round 999px)`;requestAnimationFrame(loop)}
-let swapT=0,booted=false;
-function swap(fn){const els=[document.getElementById('infoBox')];
-  if(RM||!booted){fn();return}clearTimeout(swapT);els.forEach(e=>e.classList.add('swap'));
-  swapT=setTimeout(()=>{fn();requestAnimationFrame(()=>requestAnimationFrame(()=>els.forEach(e=>e.classList.remove('swap'))))},190)}
+let booted=false;
+function swap(fn){const box=document.getElementById('infoBox');
+  if(RM||!booted){fn();return}
+  const cs=getComputedStyle(box),ghost=document.createElement('div');ghost.className='ghost';ghost.setAttribute('aria-hidden','true');
+  ghost.style.padding=cs.padding;box.querySelectorAll('.ghost').forEach(g=>g.remove());ghost.innerHTML=box.innerHTML;
+  fn();box.appendChild(ghost);box.classList.add('xin');void box.offsetWidth;
+  requestAnimationFrame(()=>{ghost.classList.add('out');box.classList.remove('xin')});
+  setTimeout(()=>ghost.remove(),420)}
 function setTab(k){document.body.classList.toggle('pubg',k==='pubg');if(window.MO)MO.reset();const ni=KEYS.indexOf(k),right=ni>idx;tune(right?R:L,560,.84);tune(right?L:R,190,.92);idx=ni;cur=k;
   tbs.forEach((b,i)=>b.setAttribute('aria-current',i===ni?'page':'false'));place();swap(()=>{if(window.MO)MO.reset();render()});
   try{if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k)}catch(e){}}
